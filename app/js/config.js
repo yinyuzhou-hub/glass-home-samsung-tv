@@ -94,20 +94,38 @@
     // glass tile with the app's name. Some apps report a poor icon to other
     // apps (YouTube reports its Cobalt engine's pinwheel, Prime Video's may not
     // load, Samsung TV Plus is a system app), so those default to name tiles.
+    // Family TV dock, in Yin's order. Entries without `ids` are found by name;
+    // after install, pin exact IDs from `sdb shell 0 vd_applist`.
     apps: [
       { key: 'youtube', label: 'YouTube', storeId: '111299001912', ids: ['9Ur5IzDKqV.TizenYouTube', 'com.samsung.tv.cobalt-yt'],
         names: ['^youtube$'], icon: false },
+      { key: 'youtubetv', label: 'YouTube TV', names: ['^youtube tv$', '\\byoutube tv\\b'], icon: false },
       { key: 'netflix', label: 'Netflix', storeId: ['3201907018807', '11101200001'], ids: ['org.tizen.netflix-app', 'RN1MCdNq8t.Netflix'],
         names: ['^netflix$', '\\bnetflix\\b'] },
-      { key: 'prime', label: 'Prime Video', storeId: ['3201910019365', '3201512006785'], ids: ['org.tizen.primevideo', 'org.tizen.ignition', 'evKhCgZelL.AmazonIgnitionLauncher2'],
-        names: ['^prime video$', '^amazon prime video$', '\\bprime video\\b'], icon: false },
-      { key: 'tvplus', label: 'Samsung TV Plus', ids: ['com.samsung.tv.tvPlusDeeplinker', 'com.samsung.tv.tvplus'],
-        names: ['^samsung tv plus$', '^tv plus$', 'samsung tv plus'], icon: false },
       { key: 'disney', label: 'Disney+', storeId: '3201901017640', ids: ['MCmYXNxgcu.DisneyPlus'],
         names: ['^disney plus$', '\\bdisney plus\\b', '^disney$'] },
-      { key: 'browser', label: 'Internet', ids: ['org.tizen.browser'],
-        names: ['^internet$', '^browser$'] }
+      { key: 'max', label: 'Max', names: ['^max$', '^hbo max$', '\\bhbo max\\b'] },
+      { key: 'crunchyroll', label: 'Crunchyroll', names: ['^crunchyroll$', '\\bcrunchyroll\\b'] },
+      { key: 'prime', label: 'Prime Video', storeId: ['3201910019365', '3201512006785'], ids: ['org.tizen.primevideo', 'org.tizen.ignition', 'evKhCgZelL.AmazonIgnitionLauncher2'],
+        names: ['^prime video$', '^amazon prime video$', '\\bprime video\\b'], icon: false },
+      { key: 'plex', label: 'Plex', names: ['^plex$', '\\bplex\\b'] },
+      { key: 'moonlight', label: 'Moonlight', names: ['^moonlight$', '\\bmoonlight\\b'] },
+      { key: 'spotify', label: 'Spotify', names: ['^spotify$', '\\bspotify\\b'] },
+      { key: 'tvplus', label: 'Samsung TV Plus', ids: ['com.samsung.tv.tvPlusDeeplinker', 'com.samsung.tv.tvplus'],
+        names: ['^samsung tv plus$', '^tv plus$', 'samsung tv plus'], icon: false },
+      { key: 'twitch', label: 'Twitch', names: ['^smarttv twitch$', '^smarttwitchtv$', '\\btwitch\\b'] }
     ],
+
+    // Family TV: twelve apps fit on one row at 116 px instead of scrolling.
+    dock: { minTile: 116 },
+
+    // Family TV home widgets (js/widgets.js). enabled: false brings back the
+    // stock Glass Home layout.
+    widgets: { enabled: true, photoIntervalMs: 20000, photoCaption: 'Family photos', todayMax: 6 },
+
+    // Family calendar: a JSON feed from the NAS home-hub (Phase 1), e.g.
+    // 'http://NAS-IP:8787/calendar.json'. Empty: the month shows without events.
+    calendar: { feedUrl: '', weekStartsMonday: false, refreshMs: 10 * 60 * 1000 },
 
     // HDMI inputs on the dock, after the apps. `hdmi` is the port number; OK
     // switches the TV to it and opens Samsung's TV viewer full screen.

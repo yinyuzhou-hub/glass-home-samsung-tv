@@ -83,6 +83,7 @@ const ui = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://127.0.0.1');
   if (req.method !== 'GET') { res.writeHead(405); return res.end(); }
   if (u.pathname === '/dev/mock.js') return sendFile(res, path.join(__dirname, 'mock.js'));
+  if (u.pathname === '/dev/calendar.json') return sendFile(res, path.join(__dirname, 'calendar.json'));
   if (u.pathname === '/dev/login') {
     // Dev only: signs this browser in to the website (cookies are per host, not
     // per port, so a cookie set here is sent to the service on :port too).

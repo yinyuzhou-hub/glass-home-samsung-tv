@@ -20,12 +20,12 @@
   // Dock geometry. Tiles are 156 px; with more than 9 items they shrink to no
   // less than 140 px, and past that the row scrolls (edges fade).
   var TILE_MAX = 156;
-  var TILE_MIN = 140;
+  var TILE_MIN = (cfg.dock && cfg.dock.minTile) || 140;
   var PADX = 28;                     // visual glass padding left/right
   var PADY = 26;
   var EDGE = 16;                     // room inside the clip for the enlarged tile
   var MAX_ROW = 1920 - 2 * (92 + PADX);
-  var DOCK_BOTTOM = 150;
+  var DOCK_BOTTOM = document.getElementById('widgets') && !(cfg.widgets && cfg.widgets.enabled === false) ? 92 : 150;
   var TILE = TILE_MAX;
   var GAP = 28;
   var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, BACK: 10009, ESC: 27, BACKSPACE: 8 };
@@ -784,6 +784,9 @@
     if (signature === photoSignature) return;
     photoSignature = signature;
     backdrop.setPhotos(photos);
+    try {
+      document.dispatchEvent(new CustomEvent('gh-photos', { detail: photos }));
+    } catch (e) { /* very old engines: the photo widget stays empty */ }
   }
 
   var creditTimer = null;
