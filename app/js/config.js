@@ -54,7 +54,7 @@
     pollEveryMs: 20000,
     longPressMs: 700,
     // Date and time format, e.g. 'en-AU', 'en-GB', 'en-US'. Empty: the TV's own.
-    locale: '',
+    locale: 'en-US',
 
     // How YouTube shortcuts are handed to the YouTube app. 'uri' sends
     // https://www.youtube.com/watch?v=...; 'payload' is Samsung's Smart Hub
@@ -68,12 +68,12 @@
     // Off until you set your location. Find coordinates with
     // https://geocoding-api.open-meteo.com/v1/search?name=YOUR+TOWN
     weather: {
-      enabled: false,
-      place: '',                 // label under the forecast, e.g. 'Springfield'
-      latitude: 0,
-      longitude: 0,
+      enabled: true,
+      place: 'Shoreline',        // label under the forecast, e.g. 'Springfield'
+      latitude: 47.7557,
+      longitude: -122.3415,
       timezone: 'auto',          // or an IANA name such as 'Europe/London'
-      temperatureUnit: 'celsius',   // or 'fahrenheit'
+      temperatureUnit: 'fahrenheit',   // or 'celsius'
       refreshMs: 30 * 60 * 1000
     },
 
