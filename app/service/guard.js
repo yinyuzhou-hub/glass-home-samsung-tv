@@ -68,6 +68,7 @@ function createGuard(env) {
         if (fresh.length) { f.ids = f.ids.concat(fresh); mine = fresh; report('adopt', fresh); }
       }
       if (mine.length) {
+        if (!f.seen || now() - (f.powerAt || 0) > 5000) { f.powerAt = now(); askPower(f); }
         f.seen = true;
         f.goneAt = null;
         if (now() - f.since > maxFollowMs) return stop('too-long');
@@ -77,11 +78,11 @@ function createGuard(env) {
         var onScreen = env.inFront(snap);
         if (leaveCounts && onScreen) {
           var shown = mine.some(function (id) { return onScreen.indexOf(id) >= 0; });
-          if (shown) { f.wasFront = true; f.leftAt = null; }
+          if (shown) f.wasFront = true;
           else if (f.wasFront && onScreen.indexOf(HOME_ID) >= 0) {
-            if (f.leftAt === null) { f.leftAt = now(); askPower(f); return schedule(f, settleMs); }
+            // Samsung Home is on screen in place of the app: return at once.
             return decideReturn(f, snap, 'left');
-          } else f.leftAt = null;
+          }
         }
         return schedule(f, pollMs);
       }
@@ -90,7 +91,9 @@ function createGuard(env) {
         return schedule(f, pollMs);
       }
       // The app has closed.
-      if (f.goneAt === null) { f.goneAt = now(); askPower(f); return schedule(f, settleMs); }
+      var frontNow = env.inFront(snap);
+      if (frontNow && frontNow.indexOf(HOME_ID) >= 0) return decideReturn(f, snap, 'closed');
+      if (f.goneAt === null) { f.goneAt = now(); return schedule(f, settleMs); }
       decideReturn(f, snap, 'closed');
     });
   }
@@ -102,8 +105,8 @@ function createGuard(env) {
     if (other && other.length) return stop('other-app:' + other[0]);
     if (now() - lastLaunch < cooldownMs) return stop('cooldown');
     if (snap.powerOn === false) return stop('tv-off');
-    // The power state was asked for when the app left (the TV can take a
-    // second to answer); don't wait for it here.
+    // Power state from the last check (the TV can take a second to answer,
+    // so it is asked in the background while following, never waited on).
     if (f.power && f.power !== 'on') return stop('tv-' + f.power);
     lastLaunch = now();
     stop(why);
@@ -127,7 +130,7 @@ function createGuard(env) {
         if (!enabled) return 'disabled';
         leaveCounts = mode !== 'close' && env.leaveCounts !== false;
         stop('replaced');
-        var f = { appId: appId, ids: idsFor(appId), since: now(), seen: false, goneAt: null, timer: null, before: [], wasFront: false, leftAt: null };
+        var f = { appId: appId, ids: idsFor(appId), since: now(), seen: false, goneAt: null, timer: null, before: [], wasFront: false };
         follow = f;
         env.snapshot(function (snap) {
           if (follow !== f) return;
@@ -152,17 +155,37 @@ function tizenEnv(opts) {
     try { return fs.readFileSync('/sys/fs/cgroup/cpu/running/cgroup.procs', 'utf8').split('\n'); }
     catch (e) { return null; }
   }
+  // getAppsContext lists every running app and is slow on a busy TV (about a
+  // second); the on-screen cgroup file is quick. So the app list is refreshed
+  // in the background and each check reads the cgroup fresh.
+  var cache = null;
+  var refreshing = false;
+  var waiters = [];
+  function refresh() {
+    if (refreshing) return;
+    refreshing = true;
+    function done(list) {
+      refreshing = false;
+      if (list) cache = { contexts: list, at: Date.now() };
+      var w = waiters; waiters = [];
+      w.forEach(function (fn) { fn(); });
+    }
+    try {
+      tizen.application.getAppsContext(function (contexts) {
+        done(contexts.map(function (c) { return { appId: c.appId, pid: String(c.id) }; }));
+      }, function () { done(null); });
+    } catch (e) { done(null); }
+  }
   return {
     ownId: opts.ownId,
     report: opts.report,
     setTimer: setTimeout,
     clearTimer: clearTimeout,
     snapshot: function (done) {
-      try {
-        tizen.application.getAppsContext(function (contexts) {
-          done({ contexts: contexts.map(function (c) { return { appId: c.appId, pid: String(c.id) }; }), running: running() });
-        }, function () { done(null); });
-      } catch (e) { done(null); }
+      function answer() { done(cache ? { contexts: cache.contexts, running: running() } : null); }
+      if (!cache) { waiters.push(answer); refresh(); return; }
+      if (Date.now() - cache.at > 1200) refresh();
+      answer();
     },
     inFront: function (snap) {
       if (!snap.running) return null;
