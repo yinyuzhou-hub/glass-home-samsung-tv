@@ -128,6 +128,11 @@
 
     // Family TV home widgets (js/widgets.js). enabled: false brings back the
     // stock Glass Home layout.
+    // Family TV: when an app opened from the dock closes (Back), the photo
+    // service reopens Glass Home instead of leaving Samsung Home on screen.
+    // Home pressed inside an app still goes to Samsung Home. false: off.
+    returnHome: true,
+
     // Family TV: false keeps the background photos still (no slow drift),
     // which is lighter on the TV's GPU.
     photoDrift: false,

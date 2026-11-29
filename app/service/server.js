@@ -855,6 +855,12 @@ function createService(opts) {
         sendJSON(res, 200, { id: rec.id, plain: value });
       }).catch(function (e) { bodyError(res, e); });
     }
+    if (s[1] === 'guard' && s.length === 2 && m === 'POST') {
+      return readJSONBody(req, 2048).then(function (body) {
+        var result = typeof opts.onGuard === 'function' ? opts.onGuard(String(body.cmd || ''), body.appId) : 'off';
+        sendJSON(res, 200, { result: result });
+      }).catch(function (e) { bodyError(res, e); });
+    }
     if (s[1] === 'shortcuts' && s[2] === 'order' && s.length === 3 && m === 'POST') {
       return readJSONBody(req, 16384).then(function (body) {
         if (!Array.isArray(body.ids)) return sendJSON(res, 400, { error: 'ids-required' });

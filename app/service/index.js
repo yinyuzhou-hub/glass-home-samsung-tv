@@ -12,6 +12,23 @@ var path = require('path');
 
 var service = null;
 var starting = false;
+var guard = null;
+
+// Family TV: brings Glass Home back when an app opened from it closes.
+function onGuard(cmd, appId) {
+  try {
+    if (!guard) {
+      if (typeof tizen === 'undefined') return 'off';
+      var g = require('./guard.js');
+      var pkg = tizen.application.getCurrentApplication().appInfo.packageId;
+      guard = g.createGuard(g.tizenEnv({ ownId: pkg + '.GlassHome', report: function (ev, d) { log('guard ' + ev + ' ' + JSON.stringify(d)); } }));
+    }
+    return guard.command(cmd, appId);
+  } catch (e) {
+    log('guard failed: ' + (e && e.message));
+    return 'error';
+  }
+}
 
 function log() {
   try {
@@ -25,7 +42,7 @@ function start() {
   starting = true;
   try {
     var core = require('./server.js');
-    var s = core.createService({ appDir: path.join(__dirname, '..'), log: log });
+    var s = core.createService({ appDir: path.join(__dirname, '..'), log: log, onGuard: onGuard });
     s.start(function (err) {
       starting = false;
       if (err) { log('start failed: ' + (err && err.message)); return; }

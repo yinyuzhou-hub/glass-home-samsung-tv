@@ -465,7 +465,11 @@
     else if (it.kind === 'input') p = P.switchInput(it.tv ? 'TV' : it.hdmi);
     else if (it.kind === 'web') p = P.openUrl(it.url);
     else p = P.openYouTube(it, ytMode);
+    var guardId = it.kind === 'app' ? (it.url ? 'org.tizen.browser' : it.id)
+      : it.kind === 'web' ? 'org.tizen.browser'
+      : it.kind === 'youtube' ? (apps.youtube && apps.youtube.id) : null;
     p.then(function (how) {
+      if (guardId && cfg.returnHome !== false && photoService && P.isTV) D.guard('follow', guardId).catch(function () {});
       if (String(how).indexOf('preview:') === 0) toast('Preview: would open ' + it.label);
       else if (how === 'youtube-home') toast('YouTube opened, but not at this video');
       else if (how === 'browser-home') toast('The browser opened without the address');
@@ -871,6 +875,7 @@
     }
     document.documentElement.classList.remove('paused');
     setLaunching(false);
+    if (photoService && P.isTV) D.guard('home').catch(function () {});
     renderClock();
     clearInterval(clockTimer);
     clearInterval(pollTimer);
