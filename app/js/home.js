@@ -24,7 +24,7 @@
   var PADX = 28;                     // visual glass padding left/right
   var PADY = 26;
   var EDGE = 16;                     // room inside the clip for the enlarged tile
-  var MAX_ROW = 1920 - 2 * (92 + PADX);
+  var MAX_ROW = 1920 - 2 * (((cfg.dock && cfg.dock.sideMargin) || 92) + PADX);
   var DOCK_BOTTOM = document.getElementById('widgets') && !(cfg.widgets && cfg.widgets.enabled === false) ? 92 : 150;
   var TILE = TILE_MAX;
   var GAP = 28;
@@ -374,8 +374,9 @@
 
   function sizeFor(n) {
     if (n * TILE_MAX + (n - 1) * 28 <= MAX_ROW) return { tile: TILE_MAX, gap: 28 };
-    var tile = Math.floor((MAX_ROW - (n - 1) * 24) / n);
-    return { tile: Math.max(TILE_MIN, Math.min(TILE_MAX, tile)), gap: 24 };
+    var g = (cfg.dock && cfg.dock.minGap) || 24;
+    var tile = Math.floor((MAX_ROW - (n - 1) * g) / n);
+    return { tile: Math.max(TILE_MIN, Math.min(TILE_MAX, tile)), gap: g };
   }
 
   function applySize(n) {

@@ -983,3 +983,11 @@ html.ambient #widgets,
 html.ambient #weather { opacity: 0; transition: opacity 1.2s ease; }
 html.has-widgets #credit { display: none; }
 html.has-widgets .tile .name-fallback { padding: 10px; font-size: 21px; }
+
+/* Family TV: no live blur behind the dock (config dock.glass: false). */
+html.solid-dock #dock {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(20, 22, 26, 0.72);
+}
+html.solid-dock .tile.focused .glow { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6), 0 16px 30px rgba(0, 0, 0, 0.5); }

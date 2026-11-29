@@ -26,6 +26,7 @@
   if (W.enabled === false) { root.style.display = 'none'; return; }
   document.documentElement.classList.add('has-widgets');
   if (W.glass === true) document.documentElement.classList.add('glass-widgets');
+  if (cfg.dock && cfg.dock.glass === false) document.documentElement.classList.add('solid-dock');
 
   var $ = function (id) { return document.getElementById(id); };
   var locale = cfg.locale || undefined;

@@ -121,8 +121,10 @@
       { key: 'twitch', label: 'Twitch', names: ['^smarttv twitch$', '^smarttwitchtv$', '\\btwitch\\b'], url: 'https://www.twitch.tv/' }
     ],
 
-    // Family TV: twelve apps fit on one row at 116 px instead of scrolling.
-    dock: { minTile: 116 },
+    // Family TV: the 12 apps plus Settings and + fit on one row (about 108 px
+    // tiles) instead of scrolling; a scrolling dock's edge fades are costly on
+    // the TV while moving between tiles. glass: false = solid tint, no blur.
+    dock: { minTile: 100, minGap: 20, sideMargin: 40, glass: false },
 
     // Family TV home widgets (js/widgets.js). enabled: false brings back the
     // stock Glass Home layout.
