@@ -35,6 +35,9 @@ Plan doc (phases): https://claude.ai/artifact/VjfrGBiGWQUvvK9AuD6853
   - Don't slow down the getAppsContext refresh, and don't trigger extra refreshes. A "polish" attempt did both,
     and returns went to ~3 s (rolled back in 8fc3a14).
   - Measure with on-TV logging rather than going by feel. Runs right after a TV reboot are noisy.
+- Measuring on the TV: dlog is empty, so add temporary logging into a ring buffer in the service. Read it via
+  `sdb forward tcp:18090 tcp:8090` and POST /local/guard?k=<local key>, with Host 127.0.0.1:8090.
+  Remove the logging afterwards.
 - Tests: `node dev/test-guard.js` (29 checks) plus the other `dev/test-*.js`; `node dev/lint-node12.js`.
 - Preview: `node dev/run.js` (UI on :18091; `?calendar=/dev/calendar.json` for sample events).
 
