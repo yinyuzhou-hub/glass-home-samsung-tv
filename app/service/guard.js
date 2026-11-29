@@ -35,7 +35,7 @@ function looksLikeApp(id, ownPrefix) {
 
 function createGuard(env) {
   var now = env.now || Date.now;
-  var pollMs = env.pollMs || 300;
+  var pollMs = env.pollMs || 150;
   var startMs = env.startMs || 30000;      // give up if the app never shows up
   var settleMs = env.settleMs || 250;      // confirm the app is gone after this long
   var cooldownMs = env.cooldownMs || 5000;
@@ -209,12 +209,42 @@ function tizenEnv(opts) {
         req.on('error', function () { finish(null); });
       } catch (e) { finish(null); }
     },
+    // How Glass Home is brought back: 'launch' (tizen.application.launch),
+    // 'appcontrol' (launchAppControl, default operation) or 'rest' (the TV's
+    // own launcher API on port 8001, as Smart Hub and phone remotes use).
+    // Falls back to 'launch' if the chosen way fails.
     launchHome: function () {
-      try {
-        tizen.application.launch(opts.ownId, function () {}, function (e) {
-          if (opts.report) opts.report('launch-failed', e && e.message);
-        });
-      } catch (e) { if (opts.report) opts.report('launch-failed', e && e.message); }
+      var how = (opts.launchMode && opts.launchMode()) || 'launch';
+      function viaLaunch() {
+        try {
+          tizen.application.launch(opts.ownId, function () {}, function (e) {
+            if (opts.report) opts.report('launch-failed', e && e.message);
+          });
+        } catch (e) { if (opts.report) opts.report('launch-failed', e && e.message); }
+      }
+      if (how === 'appcontrol') {
+        try {
+          tizen.application.launchAppControl(
+            new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null, null),
+            opts.ownId, function () {}, viaLaunch);
+          return;
+        } catch (e) { return viaLaunch(); }
+      }
+      if (how === 'rest') {
+        try {
+          var http = require('http');
+          var req = http.request({ hostname: '127.0.0.1', port: 8001, method: 'POST',
+            path: '/api/v2/applications/' + encodeURIComponent(opts.ownId), timeout: 1500 }, function (res) {
+            res.resume();
+            if (res.statusCode !== 200) viaLaunch();
+          });
+          req.on('timeout', function () { req.abort(); });
+          req.on('error', viaLaunch);
+          req.end();
+          return;
+        } catch (e) { return viaLaunch(); }
+      }
+      viaLaunch();
     }
   };
 }

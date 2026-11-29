@@ -135,6 +135,8 @@
     // on Glass Home itself for Samsung Home. 'close': only apps that really
     // close come back (Back from Disney+, not YouTube). false: off.
     returnHome: true,
+    // How Glass Home is reopened: 'launch', 'appcontrol' or 'rest'. Empty: 'launch'.
+    returnHomeLaunch: '',
 
     // Family TV: false keeps the background photos still (no slow drift),
     // which is lighter on the TV's GPU.

@@ -469,6 +469,9 @@
       : it.kind === 'web' ? 'org.tizen.browser'
       : it.kind === 'youtube' ? (apps.youtube && apps.youtube.id) : null;
     p.then(function (how) {
+      if (guardId && cfg.returnHome !== false && photoService && P.isTV && cfg.returnHomeLaunch) {
+        D.guard('launch-mode', cfg.returnHomeLaunch).catch(function () {});
+      }
       if (guardId && cfg.returnHome !== false && photoService && P.isTV) D.guard('follow', guardId, cfg.returnHome === 'close' ? 'close' : null).catch(function () {});
       if (String(how).indexOf('preview:') === 0) toast('Preview: would open ' + it.label);
       else if (how === 'youtube-home') toast('YouTube opened, but not at this video');
