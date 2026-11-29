@@ -126,7 +126,11 @@
 
     // Family TV home widgets (js/widgets.js). enabled: false brings back the
     // stock Glass Home layout.
-    widgets: { enabled: true, photoIntervalMs: 20000, photoCaption: 'Family photos', todayMax: 6 },
+    // Family TV: false keeps the background photos still (no slow drift),
+    // which is lighter on the TV's GPU.
+    photoDrift: false,
+
+    widgets: { enabled: true, glass: false, photoIntervalMs: 20000, photoCaption: 'Family photos', todayMax: 6 },
 
     // Family calendar: a JSON feed from the NAS home-hub (Phase 1), e.g.
     // 'http://NAS-IP:8787/calendar.json'. Empty: the month shows without events.

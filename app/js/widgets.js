@@ -25,6 +25,7 @@
   if (!root) return;
   if (W.enabled === false) { root.style.display = 'none'; return; }
   document.documentElement.classList.add('has-widgets');
+  if (W.glass === true) document.documentElement.classList.add('glass-widgets');
 
   var $ = function (id) { return document.getElementById(id); };
   var locale = cfg.locale || undefined;

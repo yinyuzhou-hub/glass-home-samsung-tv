@@ -931,7 +931,7 @@
 
     backdrop = new GH.Backdrop($('bg-a'), $('bg-b'), {
       interval: cfg.photoIntervalMs, fade: cfg.fadeMs, scale: cfg.kenBurnsScale,
-      still: Q.still === '1', onShow: showCredit
+      still: Q.still === '1' || cfg.photoDrift === false, onShow: showCredit
     });
     loadManifest().then(function () {
       updatePhotos();

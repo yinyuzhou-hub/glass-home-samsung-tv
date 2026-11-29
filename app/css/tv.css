@@ -821,18 +821,23 @@ html.has-widgets #label { bottom: 40px; }
   min-width: 0;
   border-radius: 34px;
   overflow: hidden;
-  background: rgba(28, 28, 30, 0.36);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  backdrop-filter: blur(28px) saturate(160%);
+  /* solid tint by default: three large live blurs over moving photos are
+     too heavy for the TV's GPU. widgets.glass: true turns the blur back on. */
+  background: rgba(20, 22, 26, 0.80);
   border: 1px solid var(--glass-border);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   display: flex;
   flex-direction: column;
 }
+html.glass-widgets .widget {
+  background: rgba(28, 28, 30, 0.36);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
 html.lite .widget {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background: rgba(28, 28, 30, 0.6);
+  background: rgba(20, 22, 26, 0.80);
 }
 .widget .dot {
   display: inline-block;
