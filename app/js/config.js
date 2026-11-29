@@ -90,6 +90,9 @@
     // `storeId`: the Samsung store ID (`app_id` in vd_applist), used only with
     // smartHubLaunch. Samsung gives Netflix and Prime Video a different store
     // ID on newer TVs, so those list both, newer first; each is tried in turn.
+    // Family TV: YouTube, YouTube TV, Prime Video and Samsung TV Plus report a
+    // generic icon on this TV, so they use logo images in app/img/apps/ (kept
+    // out of git); a missing image falls back to a name tile.
     // `icon`: a path under app/ to use your own image, or false for a plain
     // glass tile with the app's name. Some apps report a poor icon to other
     // apps (YouTube reports its Cobalt engine's pinwheel, Prime Video's may not
@@ -98,8 +101,8 @@
     // after install, pin exact IDs from `sdb shell 0 vd_applist`.
     apps: [
       { key: 'youtube', label: 'YouTube', storeId: '111299001912', ids: ['9Ur5IzDKqV.TizenYouTube', 'com.samsung.tv.cobalt-yt'],
-        names: ['^youtube$'] },
-      { key: 'youtubetv', label: 'YouTube TV', ids: ['PvWgqxV3Xa.YouTubeTV'], names: ['^youtube tv$', '\\byoutube tv\\b'] },
+        names: ['^youtube$'], icon: 'img/apps/youtube.png' },
+      { key: 'youtubetv', label: 'YouTube TV', ids: ['PvWgqxV3Xa.YouTubeTV'], names: ['^youtube tv$', '\\byoutube tv\\b'], icon: 'img/apps/youtubetv.png' },
       { key: 'netflix', label: 'Netflix', storeId: ['3201907018807', '11101200001'], ids: ['org.tizen.netflix-app', 'RN1MCdNq8t.Netflix'],
         names: ['^netflix$', '\\bnetflix\\b'] },
       { key: 'disney', label: 'Disney+', storeId: '3201901017640', ids: ['MCmYXNxgcu.DisneyPlus'],
@@ -107,12 +110,12 @@
       { key: 'max', label: 'Max', ids: ['5b8c3eb16b.BeamCTVDev'], names: ['^max$', '^hbo max$', '\\bhbo max\\b'] },
       { key: 'crunchyroll', label: 'Crunchyroll', ids: ['OGLLvqej7u.CrunchyrollWebApp'], names: ['^crunchyroll$', '\\bcrunchyroll\\b'] },
       { key: 'prime', label: 'Prime Video', storeId: ['3201910019365', '3201512006785'], ids: ['org.tizen.primevideo', 'org.tizen.ignition', 'evKhCgZelL.AmazonIgnitionLauncher2'],
-        names: ['^prime video$', '^amazon prime video$', '\\bprime video\\b'] },
+        names: ['^prime video$', '^amazon prime video$', '\\bprime video\\b'], icon: 'img/apps/prime.png' },
       { key: 'plex', label: 'Plex', ids: ['kIciSQlYEM.plex'], names: ['^plex$', '\\bplex\\b'] },
       { key: 'moonlight', label: 'Moonlight', ids: ['MoonLightS.MoonlightWasm'], names: ['^moonlight$', '\\bmoonlight\\b'] },
       { key: 'spotify', label: 'Spotify', ids: ['rJeHak5zRg.Spotify'], names: ['^spotify$', '\\bspotify\\b'] },
       { key: 'tvplus', label: 'Samsung TV Plus', ids: ['com.samsung.tv.tvPlusDeeplinker', 'com.samsung.tv.tvplus'],
-        names: ['^samsung tv plus$', '^tv plus$', 'samsung tv plus'] },
+        names: ['^samsung tv plus$', '^tv plus$', 'samsung tv plus'], icon: 'img/apps/tvplus.png' },
       // Twitch has no Samsung app: a sideloaded Twitch app is used if one is
       // installed, otherwise twitch.tv opens in Samsung's browser.
       { key: 'twitch', label: 'Twitch', names: ['^smarttv twitch$', '^smarttwitchtv$', '\\btwitch\\b'], url: 'https://www.twitch.tv/' }
