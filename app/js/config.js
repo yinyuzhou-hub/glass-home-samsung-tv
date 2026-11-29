@@ -113,7 +113,9 @@
       { key: 'spotify', label: 'Spotify', names: ['^spotify$', '\\bspotify\\b'] },
       { key: 'tvplus', label: 'Samsung TV Plus', ids: ['com.samsung.tv.tvPlusDeeplinker', 'com.samsung.tv.tvplus'],
         names: ['^samsung tv plus$', '^tv plus$', 'samsung tv plus'], icon: false },
-      { key: 'twitch', label: 'Twitch', names: ['^smarttv twitch$', '^smarttwitchtv$', '\\btwitch\\b'] }
+      // Twitch has no Samsung app: a sideloaded Twitch app is used if one is
+      // installed, otherwise twitch.tv opens in Samsung's browser.
+      { key: 'twitch', label: 'Twitch', names: ['^smarttv twitch$', '^smarttwitchtv$', '\\btwitch\\b'], url: 'https://www.twitch.tv/' }
     ],
 
     // Family TV: twelve apps fit on one row at 116 px instead of scrolling.

@@ -172,10 +172,13 @@
     var list = [];
     orderedAppKeys().forEach(function (k) {
       var a = apps[k];
+      // Family TV: an app that isn't installed but has a `url` opens that
+      // website in Samsung's browser instead (e.g. Twitch, which has no TV app).
+      if (!a && defByKey[k].url) a = { id: null, url: defByKey[k].url, iconPath: null };
       // Hidden apps come back from +, so without the photo service (no +)
       // nothing stays hidden.
       if (!a || (photoService && hidden.indexOf(k) >= 0)) return;
-      list.push({ kind: 'app', key: 'app:' + k, appKey: k, label: defByKey[k].label, id: a.id,
+      list.push({ kind: 'app', key: 'app:' + k, appKey: k, label: defByKey[k].label, id: a.id, url: a.url || null,
         storeId: defByKey[k].storeId,
         icon: defByKey[k].icon === false ? null : (defByKey[k].icon || P.iconUrl(a.iconPath)) });
     });
@@ -456,7 +459,8 @@
     var p;
     var viaSmartHub = it.kind === 'app' && smartHubLaunch;
     if (viaSmartHub && !cfg.preview) setLaunching(true);
-    if (it.kind === 'app') p = P.launchApp(it.id, viaSmartHub ? it.storeId : null);
+    if (it.kind === 'app' && it.url) p = P.openUrl(it.url);
+    else if (it.kind === 'app') p = P.launchApp(it.id, viaSmartHub ? it.storeId : null);
     else if (it.kind === 'input') p = P.switchInput(it.tv ? 'TV' : it.hdmi);
     else if (it.kind === 'web') p = P.openUrl(it.url);
     else p = P.openYouTube(it, ytMode);
