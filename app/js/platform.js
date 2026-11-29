@@ -30,8 +30,9 @@
     var apps = (list || []).filter(function (a) { return a && a.id && a.show !== false; });
     defs.forEach(function (def) {
       if (result[def.key]) return;
-      for (var p = 0; p < def.names.length && !result[def.key]; p++) {
-        var re = new RegExp(def.names[p]);
+      var names = def.names || [];
+      for (var p = 0; p < names.length && !result[def.key]; p++) {
+        var re = new RegExp(names[p]);
         for (var i = 0; i < apps.length; i++) {
           var a = apps[i];
           if (taken[a.id] || !re.test(norm(a.name))) continue;
@@ -53,9 +54,10 @@
     }
     var result = {};
     defs.forEach(function (def) {
-      for (var i = 0; i < def.ids.length; i++) {
+      var ids = def.ids || [];
+      for (var i = 0; i < ids.length; i++) {
         try {
-          var info = tz.application.getAppInfo(def.ids[i]);
+          var info = tz.application.getAppInfo(ids[i]);
           if (info && info.id) { result[def.key] = { id: info.id, name: info.name, iconPath: info.iconPath || null }; break; }
         } catch (e) { /* NotFoundError: try the next id */ }
       }
