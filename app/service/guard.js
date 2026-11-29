@@ -131,6 +131,22 @@ function createGuard(env) {
     stop(why);
     report('launch-home', null);
     env.launchHome(why);
+    // After Home inside an app, Samsung Home can finish sliding in over Glass
+    // Home and hide it. Check once a moment later and reopen if so.
+    if (why === 'home-key') {
+      env.setTimer(function () {
+        if (follow) return;                       // a new app was opened since
+        env.snapshot(function (s2) {
+          var front = s2 && env.inFront(s2);
+          if (!front || follow) return;
+          var mineUp = front.some(function (id) { return id.indexOf(own) === 0; });
+          if (!mineUp && front.indexOf(HOME_ID) >= 0 && !front.some(function (id) { return looksLikeApp(id, own); })) {
+            report('home-key-retry', null);
+            env.launchHome(why);
+          }
+        });
+      }, env.recheckMs || 1300);
+    }
   }
 
   function askPower(f) {

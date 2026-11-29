@@ -126,6 +126,35 @@ function harness(opts) {
   advance(1000);
   eq('home-key: app opening over Samsung Home is not a return', tv.launches, 0);
 }
+{
+  // Home key: Samsung Home ends up over Glass Home -> one more launch.
+  const { g, tv, advance } = harness({ launchHome: () => { tv.launches++; } });
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'MCmYXNxgcu.DisneyPlus');
+  tv.apps['MCmYXNxgcu.DisneyPlus'] = { pid: 40, front: true };
+  advance(2000);
+  tv.apps['com.samsung.tv.csfs'].front = true;
+  advance(150);
+  tv.apps['MCmYXNxgcu.DisneyPlus'].front = false;
+  advance(2000);
+  eq('home-key: hidden by Samsung Home, reopened once more', tv.launches, 2);
+  advance(5000);
+  eq('home-key: only one retry', tv.launches, 2);
+}
+{
+  // Home key: Glass Home is on screen at the re-check -> no second launch.
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'MCmYXNxgcu.DisneyPlus');
+  tv.apps['MCmYXNxgcu.DisneyPlus'] = { pid: 40, front: true };
+  advance(2000);
+  tv.apps['com.samsung.tv.csfs'].front = true;
+  advance(150);
+  tv.apps['com.samsung.tv.csfs'].front = false;
+  tv.apps['MCmYXNxgcu.DisneyPlus'].front = false;
+  advance(2000);
+  eq('home-key: Glass Home showing, no retry', tv.launches, 1);
+}
 
 // 2. Back/Home in YouTube or Netflix: the app keeps running hidden and
 //    Samsung Home comes to the front -> Glass Home relaunched.
