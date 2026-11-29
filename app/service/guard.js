@@ -79,8 +79,13 @@ function createGuard(env) {
         var onScreen = env.inFront(snap);
         if (leaveCounts && onScreen) {
           var shown = mine.some(function (id) { return onScreen.indexOf(id) >= 0; });
-          if (shown) f.wasFront = true;
-          else if (f.wasFront && (onScreen.indexOf(HOME_ID) >= 0 || (early && earlyLeave(f, snap, onScreen)))) {
+          var homeUp = onScreen.indexOf(HOME_ID) >= 0;
+          if (shown && !homeUp) f.wasFront = true;
+          // Home pressed inside the app: Samsung Home slides in over it and
+          // the TV keeps the app on screen underneath for seconds. Samsung
+          // Home appearing over the app is enough.
+          if (shown && homeUp && f.wasFront) return decideReturn(f, snap, 'home-key');
+          if (!shown && f.wasFront && (homeUp || (early && earlyLeave(f, snap, onScreen)))) {
             // Samsung Home is on screen in place of the app: return at once.
             return decideReturn(f, snap, 'left');
           }
@@ -114,7 +119,7 @@ function createGuard(env) {
 
   function decideReturn(f, snap, why) {
     var front = env.inFront(snap);       // ids on screen, or null if unknown
-    var other = front && front.filter(function (id) { return looksLikeApp(id, own); });
+    var other = front && front.filter(function (id) { return looksLikeApp(id, own) && f.ids.indexOf(id) < 0; });
     if (front && front.some(function (id) { return id.indexOf(own) === 0; })) return stop('already-home');
     if (other && other.length) return stop('other-app:' + other[0]);
     if (now() - lastLaunch < cooldownMs) return stop('cooldown');
@@ -125,7 +130,7 @@ function createGuard(env) {
     lastLaunch = now();
     stop(why);
     report('launch-home', null);
-    env.launchHome();
+    env.launchHome(why);
   }
 
   function askPower(f) {
@@ -228,8 +233,8 @@ function tizenEnv(opts) {
     // 'appcontrol' (launchAppControl, default operation) or 'rest' (the TV's
     // own launcher API on port 8001, as Smart Hub and phone remotes use).
     // Falls back to 'launch' if the chosen way fails.
-    launchHome: function () {
-      var how = (opts.launchMode && opts.launchMode()) || 'launch';
+    launchHome: function (why) {
+      var how = (opts.launchMode && opts.launchMode(why)) || 'launch';
       function viaLaunch() {
         try {
           tizen.application.launch(opts.ownId, function () {}, function (e) {

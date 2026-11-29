@@ -140,6 +140,9 @@
     // true: reopen Glass Home the moment the app leaves the screen, without
     // waiting for Samsung Home to appear first (a little quicker).
     returnHomeEarly: true,
+    // How Glass Home is reopened after Home was pressed inside an app (Samsung
+    // Home is then on screen over the app). '' = the same as returnHomeLaunch.
+    returnHomeLaunchHomeKey: '',
 
     // Family TV: false keeps the background photos still (no slow drift),
     // which is lighter on the TV's GPU.

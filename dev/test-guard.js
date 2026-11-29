@@ -104,6 +104,28 @@ function harness(opts) {
   advance(150);
   eq('early: unknown new process, no return', tv.launches, 0);
 }
+{
+  // Home pressed inside the app: Samsung Home over the app -> return at once,
+  // and the launch is told why.
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'MCmYXNxgcu.DisneyPlus');
+  tv.apps['MCmYXNxgcu.DisneyPlus'] = { pid: 40, front: true };
+  advance(2000);
+  eq('home-key: not before Samsung Home', tv.launches, 0);
+  tv.apps['com.samsung.tv.csfs'].front = true;
+  advance(150);
+  eq('home-key: returns while the app is still under Samsung Home', tv.launches, 1);
+}
+{
+  // Samsung Home already up when the app first shows: no return.
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: true };
+  g.command('follow', 'MCmYXNxgcu.DisneyPlus');
+  tv.apps['MCmYXNxgcu.DisneyPlus'] = { pid: 40, front: true };
+  advance(1000);
+  eq('home-key: app opening over Samsung Home is not a return', tv.launches, 0);
+}
 
 // 2. Back/Home in YouTube or Netflix: the app keeps running hidden and
 //    Samsung Home comes to the front -> Glass Home relaunched.

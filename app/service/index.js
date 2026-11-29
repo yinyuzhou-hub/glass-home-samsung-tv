@@ -14,6 +14,7 @@ var service = null;
 var starting = false;
 var guard = null;
 var launchMode = 'launch';
+var launchModeHomeKey = '';   // used when Home was pressed inside the app; '' = launchMode
 
 // Family TV: brings Glass Home back when an app opened from it closes.
 function onGuard(cmd, appId, mode) {
@@ -24,11 +25,16 @@ function onGuard(cmd, appId, mode) {
       launchMode = appId;
       return 'mode:' + appId;
     }
+    if (cmd === 'launch-mode-home-key') {
+      if (['', 'launch', 'appcontrol', 'rest'].indexOf(appId) < 0) return 'bad-mode';
+      launchModeHomeKey = appId;
+      return 'mode-home-key:' + appId;
+    }
     if (!guard) {
       if (typeof tizen === 'undefined') return 'off';
       var g = require('./guard.js');
       var pkg = tizen.application.getCurrentApplication().appInfo.packageId;
-      guard = g.createGuard(g.tizenEnv({ ownId: pkg + '.GlassHome', launchMode: function () { return launchMode; }, report: function (ev, d) { log('guard ' + ev + ' ' + JSON.stringify(d)); } }));
+      guard = g.createGuard(g.tizenEnv({ ownId: pkg + '.GlassHome', launchMode: function (why) { return (why === 'home-key' && launchModeHomeKey) || launchMode; }, report: function (ev, d) { log('guard ' + ev + ' ' + JSON.stringify(d)); } }));
     }
     return guard.command(cmd, appId, mode);
   } catch (e) {
