@@ -486,7 +486,7 @@
       if (guardId && cfg.returnHome !== false && photoService && P.isTV && cfg.returnHomeLaunch) {
         D.guard('launch-mode', cfg.returnHomeLaunch).catch(function () {});
       }
-      if (guardId && cfg.returnHome !== false && photoService && P.isTV) D.guard('follow', guardId, cfg.returnHome === 'close' ? 'close' : null).catch(function () {});
+      if (guardId && cfg.returnHome !== false && photoService && P.isTV) D.guard('follow', guardId, cfg.returnHome === 'close' ? 'close' : (cfg.returnHomeEarly ? 'early' : null)).catch(function () {});
       if (String(how).indexOf('preview:') === 0) toast('Preview: would open ' + it.label);
       else if (how === 'youtube-home') toast('YouTube opened, but not at this video');
       else if (how === 'browser-home') toast('The browser opened without the address');

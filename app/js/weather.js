@@ -310,11 +310,16 @@
     timer = setInterval(load, REFRESH);
   }
 
+  // Coming back from an app: let Glass Home's first frame draw before any work.
+  function later(fn) { (window.requestAnimationFrame || setTimeout)(function () { setTimeout(fn, 300); }); }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { clearInterval(timer); timer = null; return; }
-    render();
-    if (!last || Date.now() - last.at > 10 * 60 * 1000) load();
-    startTimer();
+    later(function () {
+      if (document.hidden) return;
+      render();
+      if (!last || Date.now() - last.at > 10 * 60 * 1000) load();
+      startTimer();
+    });
   });
 
   last = readCache();

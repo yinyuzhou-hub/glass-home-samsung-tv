@@ -35,7 +35,7 @@ function looksLikeApp(id, ownPrefix) {
 
 function createGuard(env) {
   var now = env.now || Date.now;
-  var pollMs = env.pollMs || 150;
+  var pollMs = env.pollMs || 100;
   var startMs = env.startMs || 30000;      // give up if the app never shows up
   var settleMs = env.settleMs || 250;      // confirm the app is gone after this long
   var cooldownMs = env.cooldownMs || 5000;
@@ -46,6 +46,7 @@ function createGuard(env) {
   var lastLaunch = -Infinity;
   var enabled = env.enabled !== false;
   var leaveCounts = env.leaveCounts !== false;
+  var early = false;   // mode 'early': return as soon as the app leaves the screen
 
   function stop(reason) {
     if (follow && follow.timer !== null) env.clearTimer(follow.timer);
@@ -79,11 +80,12 @@ function createGuard(env) {
         if (leaveCounts && onScreen) {
           var shown = mine.some(function (id) { return onScreen.indexOf(id) >= 0; });
           if (shown) f.wasFront = true;
-          else if (f.wasFront && onScreen.indexOf(HOME_ID) >= 0) {
+          else if (f.wasFront && (onScreen.indexOf(HOME_ID) >= 0 || (early && earlyLeave(f, snap, onScreen)))) {
             // Samsung Home is on screen in place of the app: return at once.
             return decideReturn(f, snap, 'left');
           }
         }
+        f.lastRunning = snap.running || null;
         return schedule(f, pollMs);
       }
       if (!f.seen) {
@@ -95,6 +97,18 @@ function createGuard(env) {
       if (frontNow && frontNow.indexOf(HOME_ID) >= 0) return decideReturn(f, snap, 'closed');
       if (f.goneAt === null) { f.goneAt = now(); return schedule(f, settleMs); }
       decideReturn(f, snap, 'closed');
+    });
+  }
+
+  // Early mode: the app has left the screen, no other app is in front, and no
+  // new process has just appeared (a new process could be the same app
+  // restarting under a new id that the cached list does not know yet).
+  function earlyLeave(f, snap, onScreen) {
+    if (onScreen.some(function (id) { return looksLikeApp(id, own); })) return false;
+    if (!snap.running || !f.lastRunning) return false;
+    var known = snap.contexts.map(function (c) { return c.pid; });
+    return !snap.running.some(function (pid) {
+      return pid && known.indexOf(pid) < 0 && f.lastRunning.indexOf(pid) < 0;
     });
   }
 
@@ -129,6 +143,7 @@ function createGuard(env) {
       if (cmd === 'follow' && typeof appId === 'string' && appId && appId.length < 200) {
         if (!enabled) return 'disabled';
         leaveCounts = mode !== 'close' && env.leaveCounts !== false;
+        early = mode === 'early';
         stop('replaced');
         var f = { appId: appId, ids: idsFor(appId), since: now(), seen: false, goneAt: null, timer: null, before: [], wasFront: false };
         follow = f;

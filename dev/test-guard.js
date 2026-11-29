@@ -23,7 +23,7 @@ function harness(opts) {
     clearTimer: (h) => { const i = timers.indexOf(h); if (i >= 0) timers.splice(i, 1); },
     snapshot: (done) => done({ powerOn: tv.powerOn,
       contexts: Object.keys(tv.apps).map((id) => ({ appId: id, pid: String(tv.apps[id].pid) })),
-      running: tv.readable ? Object.keys(tv.apps).filter((id) => tv.apps[id].front).map((id) => String(tv.apps[id].pid)) : null }),
+      running: tv.readable ? Object.keys(tv.apps).filter((id) => tv.apps[id].front).map((id) => String(tv.apps[id].pid)).concat(tv.extraRunning || []) : null }),
     inFront: (snap) => snap.running ? snap.contexts.filter((c) => snap.running.indexOf(c.pid) >= 0).map((c) => c.appId) : null,
     launchHome: () => { tv.launches++; tv.apps['GlassHome1.GlassHome'] = { pid: 1, front: true }; }
   }, opts || {}));
@@ -56,6 +56,55 @@ function harness(opts) {
   eq('relaunched once', tv.launches, 1);
   eq('stopped', g.following(), null);
 }
+// 1c. Early mode: the app leaves the screen and only system layers are in
+//     front (Samsung Home not up yet) -> return at once; another app -> no.
+{
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  tv.apps['com.samsung.tv.bixbycapsuleviewer'] = { pid: 7, front: true };
+  g.command('follow', 'org.tizen.netflix-app', 'early');
+  tv.apps['org.tizen.netflix-app'] = { pid: 20, front: true };
+  advance(2000);
+  eq('early: still following while on screen', tv.launches, 0);
+  tv.apps['org.tizen.netflix-app'].front = false;
+  advance(150);
+  eq('early: returns before Samsung Home shows', tv.launches, 1);
+}
+{
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'org.tizen.netflix-app', 'early');
+  tv.apps['org.tizen.netflix-app'] = { pid: 20, front: true };
+  advance(2000);
+  tv.apps['org.tizen.netflix-app'].front = false;
+  tv.apps['9Ur5IzDKqV.TizenYouTube'] = { pid: 30, front: true };
+  advance(1000);
+  eq('early: another app in front, no return', tv.launches, 0);
+}
+{
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'org.tizen.netflix-app');
+  tv.apps['org.tizen.netflix-app'] = { pid: 20, front: true };
+  advance(2000);
+  tv.apps['org.tizen.netflix-app'].front = false;
+  advance(150);
+  eq('normal mode waits for Samsung Home', tv.launches, 0);
+}
+{
+  // Early mode: a new unknown process on screen (the app restarting under a
+  // new id) must not trigger a return.
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'org.tizen.netflix-app', 'early');
+  tv.apps['org.tizen.netflix-app'] = { pid: 20, front: true };
+  advance(2000);
+  tv.apps['org.tizen.netflix-app'].front = false;
+  tv.extraRunning = ['99'];
+  advance(150);
+  eq('early: unknown new process, no return', tv.launches, 0);
+}
+
 // 2. Back/Home in YouTube or Netflix: the app keeps running hidden and
 //    Samsung Home comes to the front -> Glass Home relaunched.
 {

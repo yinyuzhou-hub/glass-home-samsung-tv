@@ -242,9 +242,15 @@
   }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { stopTimers(); return; }
-    render();
-    loadCalendar();
-    startTimers();
+    // Let Glass Home's first frame after an app draw before any work.
+    (window.requestAnimationFrame || setTimeout)(function () {
+      setTimeout(function () {
+        if (document.hidden) return;
+        render();
+        loadCalendar();
+        startTimers();
+      }, 300);
+    });
   });
 
   render();
