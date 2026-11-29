@@ -35,9 +35,9 @@ function looksLikeApp(id, ownPrefix) {
 
 function createGuard(env) {
   var now = env.now || Date.now;
-  var pollMs = env.pollMs || 700;
+  var pollMs = env.pollMs || 300;
   var startMs = env.startMs || 30000;      // give up if the app never shows up
-  var settleMs = env.settleMs || 600;      // wait this long after the app is gone
+  var settleMs = env.settleMs || 250;      // confirm the app is gone after this long
   var cooldownMs = env.cooldownMs || 5000;
   var maxFollowMs = env.maxFollowMs || 12 * 3600 * 1000;
   var own = env.ownId.split('.')[0] + '.';
@@ -79,7 +79,7 @@ function createGuard(env) {
           var shown = mine.some(function (id) { return onScreen.indexOf(id) >= 0; });
           if (shown) { f.wasFront = true; f.leftAt = null; }
           else if (f.wasFront && onScreen.indexOf(HOME_ID) >= 0) {
-            if (f.leftAt === null) { f.leftAt = now(); return schedule(f, settleMs); }
+            if (f.leftAt === null) { f.leftAt = now(); askPower(f); return schedule(f, settleMs); }
             return decideReturn(f, snap, 'left');
           } else f.leftAt = null;
         }
@@ -90,7 +90,7 @@ function createGuard(env) {
         return schedule(f, pollMs);
       }
       // The app has closed.
-      if (f.goneAt === null) { f.goneAt = now(); return schedule(f, settleMs); }
+      if (f.goneAt === null) { f.goneAt = now(); askPower(f); return schedule(f, settleMs); }
       decideReturn(f, snap, 'closed');
     });
   }
@@ -102,15 +102,18 @@ function createGuard(env) {
     if (other && other.length) return stop('other-app:' + other[0]);
     if (now() - lastLaunch < cooldownMs) return stop('cooldown');
     if (snap.powerOn === false) return stop('tv-off');
-    var power = env.power || function (cb) { cb(null); };
-    power(function (state) {
-      if (follow !== f) return;
-      if (state && state !== 'on') return stop('tv-' + state);
-      lastLaunch = now();
-      stop(why);
-      report('launch-home', null);
-      env.launchHome();
-    });
+    // The power state was asked for when the app left (the TV can take a
+    // second to answer); don't wait for it here.
+    if (f.power && f.power !== 'on') return stop('tv-' + f.power);
+    lastLaunch = now();
+    stop(why);
+    report('launch-home', null);
+    env.launchHome();
+  }
+
+  function askPower(f) {
+    if (!env.power) return;
+    env.power(function (state) { f.power = state; });
   }
 
   return {
