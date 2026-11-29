@@ -118,7 +118,7 @@
         names: ['^samsung tv plus$', '^tv plus$', 'samsung tv plus'], icon: 'img/apps/tvplus.png' },
       // Twitch has no Samsung app: a sideloaded Twitch app is used if one is
       // installed, otherwise twitch.tv opens in Samsung's browser.
-      { key: 'twitch', label: 'Twitch', names: ['^smarttv twitch$', '^smarttwitchtv$', '\\btwitch\\b'], url: 'https://www.twitch.tv/' }
+      { key: 'twitch', label: 'Twitch', names: ['^smarttv twitch$', '^smarttwitchtv$', '\\btwitch\\b'], url: 'https://www.twitch.tv/', icon: 'img/apps/twitch.png' }
     ],
 
     // Family TV: the 12 apps plus Settings and + fit on one row (about 108 px
