@@ -56,6 +56,40 @@ function harness(opts) {
   eq('relaunched once', tv.launches, 1);
   eq('stopped', g.following(), null);
 }
+// 1b. A show playing for a while: the full app list is asked for rarely,
+//     and Back still returns at once.
+{
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'org.tizen.netflix-app');
+  tv.apps['org.tizen.netflix-app'] = { pid: 20, front: true };
+  advance(2000);
+  eq('not calm yet', g.following(), 'org.tizen.netflix-app');
+  tv.apps['org.tizen.netflix-app'].front = false;
+  tv.apps['com.samsung.tv.csfs'].front = true;
+  advance(200);
+  eq('calm or not, Back returns within a poll', tv.launches, 1);
+}
+{
+  const ages = [];
+  let inner;
+  const { g, tv, advance } = harness({ snapshot: (done, age) => { ages.push(age); inner(done); } });
+  inner = (done) => done({ powerOn: true,
+    contexts: Object.keys(tv.apps).map((id) => ({ appId: id, pid: String(tv.apps[id].pid) })),
+    running: Object.keys(tv.apps).filter((id) => tv.apps[id].front).map((id) => String(tv.apps[id].pid)) });
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'org.tizen.netflix-app');
+  tv.apps['org.tizen.netflix-app'] = { pid: 20, front: true };
+  advance(3000);
+  eq('busy list age while starting', ages[ages.length - 1], 1200);
+  advance(15000);
+  eq('calm list age while watching', ages[ages.length - 1], 10000);
+  tv.apps['org.tizen.netflix-app'].front = false;
+  tv.apps['com.samsung.tv.csfs'].front = true;
+  advance(200);
+  eq('Back after a long watch returns', tv.launches, 1);
+}
+
 // 2. Back/Home in YouTube or Netflix: the app keeps running hidden and
 //    Samsung Home comes to the front -> Glass Home relaunched.
 {

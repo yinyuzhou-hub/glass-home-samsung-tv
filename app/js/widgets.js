@@ -176,34 +176,40 @@
   try { timeFmt = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }); } catch (e) { timeFmt = null; }
   function fmtTime(d) { return timeFmt ? timeFmt.format(d) : d.toTimeString().slice(0, 5); }
 
+  // Only touch the DOM when the text really changed (it is checked every minute).
+  function setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
+  function setNote(el, text) { if (el.textContent !== text) el.textContent = text; }
+
   function renderToday(now) {
     var list = $('today-list');
     var note = $('today-note');
     if (calStatus !== 'ok') {
-      list.innerHTML = '';
-      note.textContent = calStatus === 'off' ? (W.todayEmptyText || 'The family calendar connects once the home hub is running.')
-        : calStatus === 'loading' ? 'Loading the calendar…' : 'Can’t reach the calendar right now.';
+      setHtml(list, '');
+      setNote(note, calStatus === 'off' ? (W.todayEmptyText || 'The family calendar connects once the home hub is running.')
+        : calStatus === 'loading' ? 'Loading the calendar…' : 'Can’t reach the calendar right now.');
       note.style.display = '';
       return;
     }
     var todays = eventsOn(now).filter(function (e) { return e.allDay || e.end > now; });
     var max = W.todayMax || 6;
     if (!todays.length) {
-      list.innerHTML = '';
       // nothing left today: show tomorrow's first few, labelled
       var tmr = new Date(now.getTime() + 86400000);
       var next = eventsOn(tmr).slice(0, 3);
-      note.textContent = next.length ? 'Nothing else today. Tomorrow:' : 'Nothing on the calendar today.';
+      setNote(note, next.length ? 'Nothing else today. Tomorrow:' : 'Nothing on the calendar today.');
       note.style.display = '';
-      if (next.length) list.innerHTML = next.map(row).join('');
+      setHtml(list, next.map(function (e) { return row(e, null); }).join(''));
       return;
     }
     note.style.display = 'none';
-    list.innerHTML = todays.slice(0, max).map(row).join('') +
-      (todays.length > max ? '<li class="more">+' + (todays.length - max) + ' more</li>' : '');
+    setHtml(list, todays.slice(0, max).map(function (e) { return row(e, now); }).join('') +
+      (todays.length > max ? '<li class="more">+' + (todays.length - max) + ' more</li>' : ''));
   }
-  function row(e) {
-    return '<li><span class="ev-time">' + (e.allDay ? 'All day' : esc(fmtTime(e.start))) + '</span>' +
+  // now: today's time, so an event already under way reads "Now".
+  function row(e, now) {
+    var on = now && !e.allDay && e.start <= now && e.end > now;
+    return '<li' + (on ? ' class="now"' : '') + '><span class="ev-time">' +
+      (e.allDay ? 'All day' : on ? 'Now' : esc(fmtTime(e.start))) + '</span>' +
       '<span class="ev-name">' + esc(e.title) + '</span>' +
       (e.who ? '<span class="ev-who">' + esc(e.who) + '</span>' : '') + '</li>';
   }

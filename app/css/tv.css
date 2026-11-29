@@ -991,3 +991,10 @@ html.solid-dock #dock {
   background: rgba(20, 22, 26, 0.72);
 }
 html.solid-dock .tile.focused .glow { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6), 0 16px 30px rgba(0, 0, 0, 0.5); }
+
+/* Today: an event under way */
+.today-list li.now {
+  background: rgba(242, 184, 75, 0.12);
+  border-radius: 16px;
+  border-bottom-color: transparent;
+}

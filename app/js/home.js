@@ -74,6 +74,7 @@
   var serviceError = null;
   var ensuring = false;
   var clockTimer = null;
+  var appsTimer = null;
   var pollTimer = null;
   var retryTimer = null;
   var storage = null;
@@ -118,6 +119,16 @@
     dateFmt = new Intl.DateTimeFormat(cfg.locale || undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   } catch (e) { /* very old engine: fallback below */ }
 
+  // The clock ticks on the minute, so it never shows the old time.
+  function startClock() {
+    clearTimeout(clockTimer);
+    clearInterval(clockTimer);
+    renderClock();
+    var now = new Date();
+    var wait = 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50;
+    clockTimer = setTimeout(startClock, wait);
+  }
+
   function renderClock() {
     var now = new Date();
     var main = '';
@@ -128,9 +139,12 @@
         if (p.type === 'dayPeriod') period = p.value.replace(/\./g, '').toLowerCase();
         else if (p.type === 'hour' || p.type === 'minute' || (p.type === 'literal' && p.value.indexOf(':') >= 0)) main += p.value;
       });
-      var parts = {};
-      dateFmt.formatToParts(now).forEach(function (p) { parts[p.type] = p.value; });
-      dateText = [parts.weekday, parts.day, parts.month].join(' ');
+      // The locale's own order: "Sunday, November 29" in the US.
+      dateText = cfg.locale ? dateFmt.format(now) : (function () {
+        var parts = {};
+        dateFmt.formatToParts(now).forEach(function (p) { parts[p.type] = p.value; });
+        return [parts.weekday, parts.day, parts.month].join(' ');
+      }());
     } else {
       var h = now.getHours();
       main = ((h % 12) || 12) + ':' + ('0' + now.getMinutes()).slice(-2);
@@ -867,9 +881,10 @@
   function onVisibility() {
     if (document.hidden) {
       document.documentElement.classList.add('paused');
-      clearInterval(clockTimer);
+      clearTimeout(clockTimer);
       clearInterval(pollTimer);
       clearTimeout(retryTimer);
+      clearTimeout(appsTimer);
       clearTimeout(longTimer);
       enterDown = false;
       $('toast').classList.remove('on');
@@ -879,14 +894,18 @@
     document.documentElement.classList.remove('paused');
     setLaunching(false);
     if (photoService && P.isTV) D.guard('home').catch(function () {});
-    renderClock();
-    clearInterval(clockTimer);
+    startClock();
     clearInterval(pollTimer);
-    clockTimer = setInterval(renderClock, cfg.clockEveryMs);
     pollTimer = setInterval(refresh, cfg.pollEveryMs);
     if (backdrop) backdrop.resume();
-    ensureService();
-    resolveApps();
+    // Let the first frames after coming back stay smooth: the service check
+    // and the installed-app scan wait a moment.
+    clearTimeout(appsTimer);
+    appsTimer = setTimeout(function () {
+      if (document.hidden) return;
+      ensureService();
+      resolveApps();
+    }, 1500);
   }
 
   // ---------- performance guard ----------
@@ -928,8 +947,7 @@
     if (Q.still === '1') document.documentElement.classList.add('still');
     fitStage();
     window.addEventListener('resize', fitStage);
-    renderClock();
-    clockTimer = setInterval(renderClock, cfg.clockEveryMs);
+    startClock();
 
     var cachedApps = ls.get('gh.apps.v1');
     if (cachedApps && cachedApps.apps) apps = cachedApps.apps;
@@ -948,7 +966,7 @@
       backdrop.start(first);
       if (cfg.photos && cfg.photos.matchSky) {
         document.addEventListener('gh-sky', updatePhotos);
-        setInterval(updatePhotos, 60000);
+        setInterval(function () { if (!document.hidden) updatePhotos(); }, 60000);
       }
     });
 

@@ -40,6 +40,11 @@ function createGuard(env) {
   var settleMs = env.settleMs || 250;      // confirm the app is gone after this long
   var cooldownMs = env.cooldownMs || 5000;
   var maxFollowMs = env.maxFollowMs || 12 * 3600 * 1000;
+  // While an app has been on screen for a while (a show playing), the slow
+  // full app list is refreshed rarely; the quick on-screen check stays fast.
+  var calmAfterMs = env.calmAfterMs || 10000;
+  var calmListMs = env.calmListMs || 10000;
+  var busyListMs = env.busyListMs || 1200;
   var own = env.ownId.split('.')[0] + '.';
   var report = env.report || function () {};
   var follow = null;
@@ -57,6 +62,7 @@ function createGuard(env) {
 
   function tick(f) {
     f.timer = null;
+    var calm = f.seen && f.frontSince && now() - f.frontSince > calmAfterMs;
     env.snapshot(function (snap) {
       if (follow !== f) return;
       if (!snap) { if (now() - f.since > startMs && !f.seen) return stop('no-data'); return schedule(f, pollMs); }
@@ -78,14 +84,16 @@ function createGuard(env) {
         var onScreen = env.inFront(snap);
         if (leaveCounts && onScreen) {
           var shown = mine.some(function (id) { return onScreen.indexOf(id) >= 0; });
-          if (shown) f.wasFront = true;
-          else if (f.wasFront && onScreen.indexOf(HOME_ID) >= 0) {
+          if (shown) { f.wasFront = true; if (!f.frontSince) f.frontSince = now(); }
+          else f.frontSince = null;
+          if (!shown && f.wasFront && onScreen.indexOf(HOME_ID) >= 0) {
             // Samsung Home is on screen in place of the app: return at once.
             return decideReturn(f, snap, 'left');
           }
         }
         return schedule(f, pollMs);
       }
+      f.frontSince = null;
       if (!f.seen) {
         if (now() - f.since > startMs) return stop('never-seen');
         return schedule(f, pollMs);
@@ -95,7 +103,7 @@ function createGuard(env) {
       if (frontNow && frontNow.indexOf(HOME_ID) >= 0) return decideReturn(f, snap, 'closed');
       if (f.goneAt === null) { f.goneAt = now(); return schedule(f, settleMs); }
       decideReturn(f, snap, 'closed');
-    });
+    }, calm ? calmListMs : busyListMs);
   }
 
   function decideReturn(f, snap, why) {
@@ -181,16 +189,20 @@ function tizenEnv(opts) {
     report: opts.report,
     setTimer: setTimeout,
     clearTimer: clearTimeout,
-    snapshot: function (done) {
+    // maxAgeMs: how old the cached app list may be before a background refresh.
+    snapshot: function (done, maxAgeMs) {
       function answer() { done(cache ? { contexts: cache.contexts, running: running() } : null); }
       if (!cache) { waiters.push(answer); refresh(); return; }
-      if (Date.now() - cache.at > 1200) refresh();
+      if (Date.now() - cache.at > (maxAgeMs || 1200)) refresh();
       answer();
     },
     inFront: function (snap) {
       if (!snap.running) return null;
-      return snap.contexts.filter(function (c) { return snap.running.indexOf(c.pid) >= 0; })
+      var ids = snap.contexts.filter(function (c) { return snap.running.indexOf(c.pid) >= 0; })
         .map(function (c) { return c.appId; });
+      // Nothing on screen matches the list: it is out of date, refresh it now.
+      if (!ids.length && cache) cache.at = 0;
+      return ids;
     },
     // The TV's own REST API (as phone remotes use): 'on', 'standby', or null.
     power: function (done) {
@@ -231,18 +243,35 @@ function tizenEnv(opts) {
         } catch (e) { return viaLaunch(); }
       }
       if (how === 'rest') {
+        var fellBack = false;
+        var once = function () { if (!fellBack) { fellBack = true; viaLaunch(); } };
         try {
           var http = require('http');
           var req = http.request({ hostname: '127.0.0.1', port: 8001, method: 'POST',
             path: '/api/v2/applications/' + encodeURIComponent(opts.ownId), timeout: 1500 }, function (res) {
             res.resume();
-            if (res.statusCode !== 200) viaLaunch();
+            if (res.statusCode !== 200) once();
           });
           req.on('timeout', function () { req.abort(); });
-          req.on('error', viaLaunch);
+          req.on('error', once);
           req.end();
+          // The TV can answer yes and still not open Glass Home (for example
+          // with Developer Mode off): check, and use the plain launch if not.
+          setTimeout(function () {
+            if (fellBack) return;
+            try {
+              tizen.application.getAppsContext(function (list) {
+                var mine = list.filter(function (c) { return c.appId === opts.ownId; })[0];
+                var procs = running();
+                if (!mine || (procs && procs.indexOf(String(mine.id)) < 0)) {
+                  if (opts.report) opts.report('rest-fallback', null);
+                  once();
+                }
+              }, function () {});
+            } catch (e) { /* leave it */ }
+          }, 1800);
           return;
-        } catch (e) { return viaLaunch(); }
+        } catch (e) { return once(); }
       }
       viaLaunch();
     }
