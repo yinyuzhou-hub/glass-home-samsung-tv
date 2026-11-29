@@ -45,6 +45,7 @@ function createGuard(env) {
   var follow = null;
   var lastLaunch = -Infinity;
   var enabled = env.enabled !== false;
+  var leaveCounts = env.leaveCounts !== false;
 
   function stop(reason) {
     if (follow && follow.timer !== null) env.clearTimer(follow.timer);
@@ -70,6 +71,18 @@ function createGuard(env) {
         f.seen = true;
         f.goneAt = null;
         if (now() - f.since > maxFollowMs) return stop('too-long');
+        // Apps such as YouTube and Netflix keep running hidden after Back.
+        // With leaveCounts, the app leaving the screen for Samsung Home counts
+        // as closing it (Home pressed inside the app looks the same).
+        var onScreen = env.inFront(snap);
+        if (leaveCounts && onScreen) {
+          var shown = mine.some(function (id) { return onScreen.indexOf(id) >= 0; });
+          if (shown) { f.wasFront = true; f.leftAt = null; }
+          else if (f.wasFront && onScreen.indexOf(HOME_ID) >= 0) {
+            if (f.leftAt === null) { f.leftAt = now(); return schedule(f, settleMs); }
+            return decideReturn(f, snap, 'left');
+          } else f.leftAt = null;
+        }
         return schedule(f, pollMs);
       }
       if (!f.seen) {
@@ -78,34 +91,40 @@ function createGuard(env) {
       }
       // The app has closed.
       if (f.goneAt === null) { f.goneAt = now(); return schedule(f, settleMs); }
-      var front = env.inFront(snap);       // ids on screen, or null if unknown
-      var other = front && front.filter(function (id) { return looksLikeApp(id, own); });
-      if (front && front.some(function (id) { return id.indexOf(own) === 0; })) return stop('already-home');
-      if (other && other.length) return stop('other-app:' + other[0]);
-      if (now() - lastLaunch < cooldownMs) return stop('cooldown');
-      if (snap.powerOn === false) return stop('tv-off');
-      var power = env.power || function (cb) { cb(null); };
-      power(function (state) {
-        if (follow !== f) return;
-        if (state && state !== 'on') return stop('tv-' + state);
-        lastLaunch = now();
-        stop('closed');
-        report('launch-home', null);
-        env.launchHome();
-      });
+      decideReturn(f, snap, 'closed');
+    });
+  }
+
+  function decideReturn(f, snap, why) {
+    var front = env.inFront(snap);       // ids on screen, or null if unknown
+    var other = front && front.filter(function (id) { return looksLikeApp(id, own); });
+    if (front && front.some(function (id) { return id.indexOf(own) === 0; })) return stop('already-home');
+    if (other && other.length) return stop('other-app:' + other[0]);
+    if (now() - lastLaunch < cooldownMs) return stop('cooldown');
+    if (snap.powerOn === false) return stop('tv-off');
+    var power = env.power || function (cb) { cb(null); };
+    power(function (state) {
+      if (follow !== f) return;
+      if (state && state !== 'on') return stop('tv-' + state);
+      lastLaunch = now();
+      stop(why);
+      report('launch-home', null);
+      env.launchHome();
     });
   }
 
   return {
     // cmd: 'follow' (appId), 'home' (Glass Home is visible again), 'enable', 'disable'.
-    command: function (cmd, appId) {
+    // mode 'close': only an app that really closes brings Glass Home back.
+    command: function (cmd, appId, mode) {
       if (cmd === 'disable') { enabled = false; stop('disabled'); return 'disabled'; }
       if (cmd === 'enable') { enabled = true; return 'enabled'; }
       if (cmd === 'home') { stop('home-visible'); return 'idle'; }
       if (cmd === 'follow' && typeof appId === 'string' && appId && appId.length < 200) {
         if (!enabled) return 'disabled';
+        leaveCounts = mode !== 'close' && env.leaveCounts !== false;
         stop('replaced');
-        var f = { appId: appId, ids: idsFor(appId), since: now(), seen: false, goneAt: null, timer: null, before: [] };
+        var f = { appId: appId, ids: idsFor(appId), since: now(), seen: false, goneAt: null, timer: null, before: [], wasFront: false, leftAt: null };
         follow = f;
         env.snapshot(function (snap) {
           if (follow !== f) return;

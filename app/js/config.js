@@ -128,9 +128,12 @@
 
     // Family TV home widgets (js/widgets.js). enabled: false brings back the
     // stock Glass Home layout.
-    // Family TV: when an app opened from the dock closes (Back), the photo
-    // service reopens Glass Home instead of leaving Samsung Home on screen.
-    // Home pressed inside an app still goes to Samsung Home. false: off.
+    // Family TV: when you leave an app opened from the dock, the photo service
+    // reopens Glass Home instead of leaving Samsung Home on screen. YouTube
+    // and Netflix stay running hidden after Back, which the TV can't tell
+    // apart from Home, so Home inside an app also comes back here; press Home
+    // on Glass Home itself for Samsung Home. 'close': only apps that really
+    // close come back (Back from Disney+, not YouTube). false: off.
     returnHome: true,
 
     // Family TV: false keeps the background photos still (no slow drift),

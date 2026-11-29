@@ -857,7 +857,7 @@ function createService(opts) {
     }
     if (s[1] === 'guard' && s.length === 2 && m === 'POST') {
       return readJSONBody(req, 2048).then(function (body) {
-        var result = typeof opts.onGuard === 'function' ? opts.onGuard(String(body.cmd || ''), body.appId) : 'off';
+        var result = typeof opts.onGuard === 'function' ? opts.onGuard(String(body.cmd || ''), body.appId, body.mode) : 'off';
         sendJSON(res, 200, { result: result });
       }).catch(function (e) { bodyError(res, e); });
     }

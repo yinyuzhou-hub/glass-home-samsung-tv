@@ -56,7 +56,8 @@ function harness(opts) {
   eq('relaunched once', tv.launches, 1);
   eq('stopped', g.following(), null);
 }
-// 2. Home pressed inside the app: the app keeps running -> no relaunch.
+// 2. Back/Home in YouTube or Netflix: the app keeps running hidden and
+//    Samsung Home comes to the front -> Glass Home relaunched.
 {
   const { g, tv, advance } = harness();
   tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
@@ -65,8 +66,29 @@ function harness(opts) {
   advance(2000);
   tv.apps['org.tizen.netflix-app'].front = false;
   tv.apps['com.samsung.tv.csfs'].front = true;
+  advance(3000);
+  eq('hidden app + Samsung Home: relaunch', tv.launches, 1);
+}
+// 2b. App starting up (not yet on screen) must not count as leaving.
+{
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: true };
+  g.command('follow', 'org.tizen.netflix-app');
+  tv.apps['org.tizen.netflix-app'] = { pid: 20, front: false };
+  advance(5000);
+  eq('starting app: no relaunch', tv.launches, 0);
+}
+// 2c. mode 'close': an app that only hides does not bring Glass Home back.
+{
+  const { g, tv, advance } = harness();
+  tv.apps['com.samsung.tv.csfs'] = { pid: 5, front: false };
+  g.command('follow', 'org.tizen.netflix-app', 'close');
+  tv.apps['org.tizen.netflix-app'] = { pid: 20, front: true };
+  advance(2000);
+  tv.apps['org.tizen.netflix-app'].front = false;
+  tv.apps['com.samsung.tv.csfs'].front = true;
   advance(10000);
-  eq('home pressed: no relaunch', tv.launches, 0);
+  eq('close mode, hidden app: no relaunch', tv.launches, 0);
 }
 // 3. YouTube runs under its Cobalt process ID.
 {

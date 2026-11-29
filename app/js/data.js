@@ -140,8 +140,8 @@
 
   // Family TV: tell the service which app was opened, so it can bring Glass
   // Home back when that app closes. Best effort; never blocks a launch.
-  D.guard = function (cmd, appId) {
-    return request('POST', withKey('/local/guard'), { cmd: cmd, appId: appId || null }, 3000).then(function (r) {
+  D.guard = function (cmd, appId, mode) {
+    return request('POST', withKey('/local/guard'), { cmd: cmd, appId: appId || null, mode: mode || null }, 3000).then(function (r) {
       return r.status === 200 && r.data ? r.data.result : null;
     });
   };
